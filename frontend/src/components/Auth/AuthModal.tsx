@@ -55,7 +55,7 @@ export const AuthModal: React.FC = () => {
             <X className="w-5 h-5" />
           </button>
           <h3 className="font-bold text-base text-airbnb-dark">
-            {authModalMode === 'login' ? 'Connexion à Stayora' : 'Créer un compte'}
+            {authModalMode === 'login' ? 'Connexion à StayCozy' : 'Créer un compte'}
           </h3>
           <div className="w-8" />
         </div>

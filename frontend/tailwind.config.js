@@ -7,6 +7,16 @@ export default {
   theme: {
     extend: {
       colors: {
+        staycozy: {
+          teal: '#53A2AD',
+          coral: '#D37B62',
+          dark: '#38404A',
+          turquoise: '#06B6D4',
+          hover: '#0891B2',
+          light: '#ECFEFF',
+          gray: '#64748B',
+          border: '#E2E8F0',
+        },
         stayora: {
           turquoise: '#06B6D4',
           hover: '#0891B2',

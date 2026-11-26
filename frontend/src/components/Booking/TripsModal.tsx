@@ -147,7 +147,7 @@ export const TripsModal: React.FC<TripsModalProps> = ({
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <h4 className="font-bold text-airbnb-dark text-base line-clamp-1">
-                            {booking.listing?.title || 'Séjour Stayora'}
+                            {booking.listing?.title || 'Séjour StayCozy'}
                           </h4>
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 flex items-center gap-1 ${

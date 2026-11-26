@@ -22,7 +22,7 @@ export const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
   const [cardNumber, setCardNumber] = useState('4242 4242 4242 4242');
   const [cardExpiry, setCardExpiry] = useState('12/28');
   const [cardCvc, setCardCvc] = useState('123');
-  const [cardName, setCardName] = useState('Voyageur Stayora');
+  const [cardName, setCardName] = useState('Voyageur StayCozy');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!isOpen || !booking) return null;

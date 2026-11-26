@@ -98,7 +98,7 @@ export const App: React.FC = () => {
       <footer className="border-t border-neutral-200 bg-neutral-50/80 py-8 mt-12 text-xs text-airbnb-gray">
         <div className="max-w-[1760px] mx-auto px-4 sm:px-6 md:px-10 lg:px-16 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 flex-wrap text-center sm:text-left">
-            <span>© 2026 Stayora, Inc. Plateforme de séjours et vacances en direct</span>
+            <span>© 2026 StayCozy, Inc. Plateforme de séjours et vacances en direct</span>
             <span>•</span>
             <span className="hover:underline cursor-pointer">Confidentialité</span>
             <span>•</span>

@@ -119,7 +119,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                 <div className="flex items-start gap-4">
                   <ShieldCheck className="w-5 h-5 text-airbnb-coral shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-semibold text-airbnb-dark">Protection StayoraCover incluse</h4>
+                    <h4 className="font-semibold text-airbnb-dark">Protection StayCozyCover incluse</h4>
                     <p className="text-airbnb-gray text-xs">
                       Chaque réservation comprend une protection gratuite contre les annulations de l'hôte.
                     </p>

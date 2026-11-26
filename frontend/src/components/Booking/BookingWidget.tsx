@@ -158,7 +158,7 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({
     }
 
     if (isHostAccount) {
-      setErrorMsg("Les réservations sur Stayora doivent être effectuées avec un compte Voyageur.");
+      setErrorMsg("Les réservations sur StayCozy doivent être effectuées avec un compte Voyageur.");
       return;
     }
 
@@ -337,7 +337,7 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({
       </button>
 
       <p className="text-center text-xs text-airbnb-gray">
-        Paiement sécurisé Stripe sur Stayora en Dollars Canadiens ($ CAD)
+        Paiement sécurisé Stripe sur StayCozy en Dollars Canadiens ($ CAD)
       </p>
 
       {/* Dynamic Price Breakdown */}
@@ -354,7 +354,7 @@ export const BookingWidget: React.FC<BookingWidgetProps> = ({
             <span>{listing.cleaningFee.toFixed(2)} $ CAD</span>
           </div>
           <div className="flex justify-between">
-            <span className="underline">Frais de service Stayora (14%)</span>
+            <span className="underline">Frais de service StayCozy (14%)</span>
             <span>{serviceFee.toFixed(2)} $ CAD</span>
           </div>
           <div className="flex justify-between font-bold text-sm text-airbnb-dark pt-2 border-t border-neutral-200">

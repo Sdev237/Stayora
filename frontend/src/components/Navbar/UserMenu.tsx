@@ -59,7 +59,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
             <span>Créer une annonce</span>
           </>
         ) : (
-          <span>Mettre mon logement sur Stayora</span>
+          <span>Mettre mon logement sur StayCozy</span>
         )}
       </button>
 
@@ -205,7 +205,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
                 }}
                 className="w-full text-left px-4 py-2.5 hover:bg-neutral-50 text-neutral-600 text-xs"
               >
-                Mettre mon logement sur Stayora
+                Mettre mon logement sur StayCozy
               </button>
               <button
                 onClick={() => setIsOpen(false)}
