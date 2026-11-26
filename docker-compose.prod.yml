@@ -1,0 +1,66 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: staycozy_api
+    restart: unless-stopped
+    ports:
+      - "5193:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_HTTP_PORTS=8080
+      - DatabaseProvider=PostgreSQL
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=staycozy;Username=postgres;Password=${DB_PASSWORD:-StayCozyProdPassword2026!};SSL Mode=Prefer;Trust Server Certificate=true;
+      - ConnectionStrings__Redis=redis:6379
+      - CORS_ORIGINS=${FRONTEND_URL:-https://staycozy.vercel.app}
+      - Jwt__Key=${JWT_SECRET_KEY:-StayCozyProductionSuperSecretKeyThatMustBeAtLeast32BytesLong!}
+      - Jwt__Issuer=StayCozyApi
+      - Jwt__Audience=StayCozyClient
+      - Cloudinary__CloudName=${CLOUDINARY_CLOUD_NAME:-}
+      - Cloudinary__ApiKey=${CLOUDINARY_API_KEY:-}
+      - Cloudinary__ApiSecret=${CLOUDINARY_API_SECRET:-}
+      - Stripe__SecretKey=${STRIPE_SECRET_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - staycozy_network
+
+  db:
+    image: postgres:16-alpine
+    container_name: staycozy_postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=staycozy
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-StayCozyProdPassword2026!}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d staycozy"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - staycozy_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: staycozy_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - staycozy_network
+
+networks:
+  staycozy_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:

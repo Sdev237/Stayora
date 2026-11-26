@@ -4,6 +4,7 @@ import { X, Upload, Trash2, Plus, Minus, Waves, Home, Palmtree, Castle, Building
 import { CREATE_LISTING_MUTATION } from '../graphql/mutations';
 import { GET_LISTINGS } from '../graphql/queries';
 import { useAuth } from '../context/AuthContext';
+import { BACKEND_URL } from '../config/api';
 
 interface CreateListingModalProps {
   isOpen: boolean;
@@ -92,7 +93,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         const formData = new FormData();
         selectedFiles.forEach((file) => formData.append('files', file));
 
-        const uploadRes = await fetch('http://localhost:5193/api/upload/images', {
+        const uploadRes = await fetch(`${BACKEND_URL}/api/upload/images`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,

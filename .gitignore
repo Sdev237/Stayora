@@ -1,0 +1,23 @@
+# Build and compilation outputs
+[Bb]in/
+[Oo]bj/
+dist/
+node_modules/
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Environment files
+.env
+.env.local
+.env.production
+.env.development
+
+# OS files
+.DS_Store
+Thumbs.db

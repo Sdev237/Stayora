@@ -3,6 +3,7 @@ import { useQuery } from '@apollo/client';
 import { X, Calendar, MapPin, CheckCircle, Clock, Plane, Loader2, CreditCard } from 'lucide-react';
 import { GET_MY_BOOKINGS } from '../../graphql/queries';
 import { Booking } from '../../types';
+import { BACKEND_URL } from '../../config/api';
 
 interface TripsModalProps {
   isOpen: boolean;
@@ -27,7 +28,7 @@ export const TripsModal: React.FC<TripsModalProps> = ({
   const handleConfirmPayment = async (booking: Booking) => {
     setConfirmingId(booking.id);
     try {
-      await fetch('http://localhost:5193/api/webhooks/stripe', {
+      await fetch(`${BACKEND_URL}/api/webhooks/stripe`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

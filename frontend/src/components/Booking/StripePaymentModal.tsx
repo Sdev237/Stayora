@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, CheckCircle, ShieldCheck, CreditCard, Loader2, Lock } from 'lucide-react';
 import { Booking } from '../../types';
+import { BACKEND_URL } from '../../config/api';
 
 interface StripePaymentModalProps {
   isOpen: boolean;
@@ -34,7 +35,7 @@ export const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
 
     try {
       // Trigger Stripe Webhook endpoint to transition booking status to "Confirmed"
-      const response = await fetch('http://localhost:5193/api/webhooks/stripe', {
+      const response = await fetch(`${BACKEND_URL}/api/webhooks/stripe`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
