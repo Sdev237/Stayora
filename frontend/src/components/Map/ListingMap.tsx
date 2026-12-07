@@ -89,26 +89,23 @@ export const ListingMap: React.FC<ListingMapProps> = ({
       el.className = 'listing-price-marker';
       const isSelected = selectedListingId === listing.id;
 
-      el.innerHTML = `
-        <div style="
-          background-color: ${isSelected ? '#0891b2' : '#ffffff'};
-          color: ${isSelected ? '#ffffff' : '#0f172a'};
-          font-weight: 700;
-          font-size: 13px;
-          padding: 6px 12px;
-          border-radius: 24px;
-          box-shadow: ${isSelected ? '0 4px 12px rgba(8,145,178,0.4)' : '0 2px 6px rgba(0,0,0,0.15)'};
-          border: 1px solid ${isSelected ? '#0891b2' : 'rgba(0,0,0,0.08)'};
-          cursor: pointer;
-          transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          white-space: nowrap;
-        ">
-          ${listing.pricePerNight} $ CAD
-        </div>
-      `;
+      const pill = document.createElement('div');
+      pill.style.backgroundColor = isSelected ? '#0891b2' : '#ffffff';
+      pill.style.color = isSelected ? '#ffffff' : '#0f172a';
+      pill.style.fontWeight = '700';
+      pill.style.fontSize = '13px';
+      pill.style.padding = '6px 12px';
+      pill.style.borderRadius = '24px';
+      pill.style.boxShadow = isSelected ? '0 4px 12px rgba(8,145,178,0.4)' : '0 2px 6px rgba(0,0,0,0.15)';
+      pill.style.border = `1px solid ${isSelected ? '#0891b2' : 'rgba(0,0,0,0.08)'}`;
+      pill.style.cursor = 'pointer';
+      pill.style.transition = 'transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease';
+      pill.style.display = 'flex';
+      pill.style.alignItems = 'center';
+      pill.style.gap = '4px';
+      pill.style.whiteSpace = 'nowrap';
+      pill.textContent = `${listing.pricePerNight} $ CAD`;
+      el.appendChild(pill);
 
       el.addEventListener('mouseenter', () => {
         el.style.transform = 'scale(1.1)';
