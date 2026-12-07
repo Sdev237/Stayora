@@ -23,8 +23,8 @@ public partial class Mutation
             throw new GraphQLException(ErrorBuilder.New().SetMessage("Unauthorized").SetCode("UNAUTHORIZED").Build());
         }
 
-        var checkIn = input.CheckIn.Date;
-        var checkOut = input.CheckOut.Date;
+        var checkIn = DateTime.SpecifyKind(input.CheckIn.Date, DateTimeKind.Utc);
+        var checkOut = DateTime.SpecifyKind(input.CheckOut.Date, DateTimeKind.Utc);
 
         if (checkOut <= checkIn)
         {
@@ -64,8 +64,8 @@ public partial class Mutation
         var hasConflict = await context.Bookings.AnyAsync(b =>
             b.ListingId == input.ListingId &&
             b.Status == "Confirmed" &&
-            checkIn < b.CheckOut.Date &&
-            checkOut > b.CheckIn.Date);
+            checkIn < b.CheckOut &&
+            checkOut > b.CheckIn);
 
         if (hasConflict)
         {

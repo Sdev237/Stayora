@@ -86,13 +86,13 @@ public class Query
 
         if (checkIn.HasValue && checkOut.HasValue)
         {
-            var inDate = checkIn.Value.Date;
-            var outDate = checkOut.Value.Date;
+            var inDate = DateTime.SpecifyKind(checkIn.Value.Date, DateTimeKind.Utc);
+            var outDate = DateTime.SpecifyKind(checkOut.Value.Date, DateTimeKind.Utc);
 
             query = query.Where(l => !l.Bookings.Any(b =>
                 b.Status == "Confirmed" &&
-                inDate < b.CheckOut.Date &&
-                outDate > b.CheckIn.Date));
+                inDate < b.CheckOut &&
+                outDate > b.CheckIn));
         }
 
         return query;
@@ -107,6 +107,7 @@ public class Query
             .Include(l => l.Host)
             .Include(l => l.Reviews)
                 .ThenInclude(r => r.User)
+            .AsSplitQuery()
             .AsNoTracking()
             .FirstOrDefaultAsync(l => l.Id == id);
     }

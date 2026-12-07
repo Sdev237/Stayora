@@ -14,17 +14,20 @@ public class StripeWebhookController : ControllerBase
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly ITopicEventSender _eventSender;
     private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _environment;
     private readonly ILogger<StripeWebhookController> _logger;
 
     public StripeWebhookController(
         IDbContextFactory<AppDbContext> dbContextFactory,
         ITopicEventSender eventSender,
         IConfiguration configuration,
+        IHostEnvironment environment,
         ILogger<StripeWebhookController> logger)
     {
         _dbContextFactory = dbContextFactory;
         _eventSender = eventSender;
         _configuration = configuration;
+        _environment = environment;
         _logger = logger;
     }
 
@@ -53,6 +56,11 @@ public class StripeWebhookController : ControllerBase
             }
             else
             {
+                if (_environment.IsProduction())
+                {
+                    _logger.LogWarning("Stripe:WebhookSecret is not configured in Production. Operating in demo webhook simulation mode.");
+                }
+
                 using var doc = System.Text.Json.JsonDocument.Parse(json);
                 var root = doc.RootElement;
                 if (root.TryGetProperty("type", out var typeProp))
@@ -114,6 +122,13 @@ public class StripeWebhookController : ControllerBase
 
         if (booking != null)
         {
+            // Only preserve Pending state; never regress an already Confirmed or Cancelled booking
+            if (!string.Equals(booking.Status, "Pending", StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogInformation("Booking {BookingId} is already in terminal/active status {Status}; ignoring duplicate webhook.", booking.Id, booking.Status);
+                return;
+            }
+
             // Payment pre-authorized: status remains Pending until host explicitly accepts and confirms
             booking.Status = "Pending";
             await context.SaveChangesAsync();

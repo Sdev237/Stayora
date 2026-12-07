@@ -37,9 +37,9 @@ public class AuthService : IAuthService
 
     public string GenerateJwtToken(User user)
     {
-        var secretKey = _configuration["Jwt:Key"] ?? "AirbnbCloneSuperSecretSecurityKeyThatIsAtLeast32BytesLong!";
-        var issuer = _configuration["Jwt:Issuer"] ?? "AirbnbCloneApi";
-        var audience = _configuration["Jwt:Audience"] ?? "AirbnbCloneClient";
+        var secretKey = ResolveJwtSecretKey(_configuration);
+        var issuer = _configuration["Jwt:Issuer"] ?? "StayCozyApi";
+        var audience = _configuration["Jwt:Audience"] ?? "StayCozyClient";
         var expiryDays = int.TryParse(_configuration["Jwt:ExpiryInDays"], out var days) ? days : 7;
 
         var tokenHandler = new JwtSecurityTokenHandler();
@@ -71,7 +71,9 @@ public class AuthService : IAuthService
 
     public ClaimsPrincipal? GetPrincipalFromToken(string token)
     {
-        var secretKey = _configuration["Jwt:Key"] ?? "AirbnbCloneSuperSecretSecurityKeyThatIsAtLeast32BytesLong!";
+        var secretKey = ResolveJwtSecretKey(_configuration);
+        var issuer = _configuration["Jwt:Issuer"] ?? "StayCozyApi";
+        var audience = _configuration["Jwt:Audience"] ?? "StayCozyClient";
         var tokenHandler = new JwtSecurityTokenHandler();
         var key = Encoding.UTF8.GetBytes(secretKey);
 
@@ -81,8 +83,11 @@ public class AuthService : IAuthService
             {
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = new SymmetricSecurityKey(key),
-                ValidateIssuer = false,
-                ValidateAudience = false,
+                ValidateIssuer = true,
+                ValidIssuer = issuer,
+                ValidateAudience = true,
+                ValidAudience = audience,
+                ValidateLifetime = true,
                 ClockSkew = TimeSpan.Zero
             }, out _);
 
@@ -92,5 +97,22 @@ public class AuthService : IAuthService
         {
             return null;
         }
+    }
+
+    public static string ResolveJwtSecretKey(IConfiguration configuration)
+    {
+        var secretKey = configuration["Jwt:Key"];
+        if (string.IsNullOrWhiteSpace(secretKey))
+        {
+            secretKey = configuration["JWT_SECRET_KEY"];
+        }
+
+        if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
+        {
+            throw new InvalidOperationException(
+                "JWT secret key is missing or too short. Configure 'Jwt:Key' (env: Jwt__Key) with at least 32 bytes.");
+        }
+
+        return secretKey;
     }
 }

@@ -4,6 +4,7 @@ using AirbnbClone.Api.GraphQL.Mutations;
 using AirbnbClone.Api.GraphQL.Queries;
 using AirbnbClone.Api.GraphQL.Types;
 using AirbnbClone.Api.Services;
+using HotChocolate.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -11,34 +12,26 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Enable legacy timestamp behavior for Npgsql to seamlessly handle DateTime across PostgreSQL & SQL Server
-AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+// Configure Kestrel to listen on 0.0.0.0 and the dynamic PORT injected by Google Cloud Run (default 8080)
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(port))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
 
-// 1. Database Configuration (SQL Server for Local Dev vs PostgreSQL for Production / Cloud)
-var (databaseProvider, connectionString) = ResolveDatabaseConfig(builder.Configuration);
+// 1. PostgreSQL (Npgsql) Database Configuration with Pooled Factory for Hot Chocolate concurrency
+var postgresConnectionString = DatabaseConfigHelper.ResolvePostgresConnectionString(builder.Configuration);
 
 builder.Services.AddPooledDbContextFactory<AppDbContext>(options =>
 {
-    if (databaseProvider.Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase))
+    options.UseNpgsql(postgresConnectionString, npgsqlOptions =>
     {
-        options.UseNpgsql(connectionString, npgsqlOptions =>
-        {
-            npgsqlOptions.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(10),
-                errorCodesToAdd: null);
-        });
-    }
-    else
-    {
-        options.UseSqlServer(connectionString, sqlOptions =>
-        {
-            sqlOptions.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(10),
-                errorNumbersToAdd: null);
-        });
-    }
+        npgsqlOptions.CommandTimeout(30);
+        npgsqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(10),
+            errorCodesToAdd: null);
+    });
 });
 
 builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext());
@@ -49,8 +42,8 @@ builder.Services.AddSingleton<IRedisCacheService, RedisCacheService>();
 builder.Services.AddSingleton<ICloudinaryService, CloudinaryService>();
 builder.Services.AddSingleton<IStripeService, StripeService>();
 
-// 3. JWT Authentication & Authorization
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "StayCozySuperSecretKeyThatMustBeAtLeast32BytesLong!";
+// 3. JWT Authentication & Authorization (no hardcoded secrets)
+var jwtKey = AuthService.ResolveJwtSecretKey(builder.Configuration);
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "StayCozyApi";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "StayCozyClient";
 
@@ -79,33 +72,21 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 
-// 4. CORS Policy (Production origins from config / Vercel + Local dev fallback)
-var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-    ?? builder.Configuration["CORS_ORIGINS"]?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-    ?? Array.Empty<string>();
+// 4. CORS Policy for Vercel Frontend & Local Development (never '*' with credentials)
+var allowedOrigins = ResolveAllowedOrigins(builder.Configuration, builder.Environment.IsDevelopment());
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        if (configuredOrigins.Length > 0)
-        {
-            policy.WithOrigins(configuredOrigins)
-                  .AllowAnyHeader()
-                  .AllowAnyMethod()
-                  .AllowCredentials();
-        }
-        else
-        {
-            policy.SetIsOriginAllowed(_ => true)
-                  .AllowAnyHeader()
-                  .AllowAnyMethod()
-                  .AllowCredentials();
-        }
+        policy.SetIsOriginAllowed(origin => IsOriginAllowed(origin, allowedOrigins))
+              .WithHeaders("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With", "Apollo-Require-Preflight")
+              .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+              .AllowCredentials();
     });
 });
 
-// 5. Hot Chocolate GraphQL Configuration
+// 5. Hot Chocolate GraphQL Configuration with depth limit against recursive DoS
 builder.Services
     .AddGraphQLServer()
     .RegisterDbContext<AppDbContext>(DbContextKind.Resolver)
@@ -120,18 +101,41 @@ builder.Services
     .AddSorting()
     .AddAuthorization()
     .AddInMemorySubscriptions()
+    .AddMaxExecutionDepthRule(10)
     .ModifyRequestOptions(opt => opt.IncludeExceptionDetails = builder.Environment.IsDevelopment());
 
 var app = builder.Build();
 
-// 6. Forwarded Headers for Reverse Proxy (Nginx, OCI Load Balancer, Traefik, Cloudflare)
+// 6. Global Exception Handler for REST endpoints (prevents stack trace exposure in Production)
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler(exceptionApp =>
+    {
+        exceptionApp.Run(async context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "Une erreur interne est survenue. Veuillez réessayer ultérieurement."
+            });
+        });
+    });
+}
+
+// 7. Forwarded Headers for Google Cloud Run / Reverse Proxy TLS termination
 app.UseForwardedHeaders(new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
 });
 
-// 7. HTTP Pipeline Middleware
+// 8. HTTP Pipeline Middleware
 app.UseCors("AllowFrontend");
+
+if (app.Environment.IsProduction() && allowedOrigins.Count == 0)
+{
+    app.Logger.LogWarning("CORS: No FrontendUrl or CORS_ORIGINS configured in Production. Browser requests from external origins will be blocked.");
+}
 
 app.UseWebSockets();
 
@@ -139,14 +143,17 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGraphQL("/graphql");
+app.MapGraphQL("/graphql").WithOptions(new GraphQLServerOptions
+{
+    Tool = { Enable = true }
+});
 
-// Health check endpoint (for Oracle Cloud health monitoring, Docker healthcheck, and Uptime monitors)
+// Health check endpoint for Google Cloud Run / container liveness probes
 app.MapGet("/health", () => Results.Ok(new
 {
     status = "Healthy",
     app = "StayCozy API",
-    databaseProvider,
+    databaseProvider = "PostgreSQL",
     timestamp = DateTime.UtcNow
 }));
 
@@ -156,13 +163,13 @@ app.MapGet("/", () => Results.Ok(new
     status = "Online",
     name = "StayCozy GraphQL API",
     version = "1.0.0",
-    databaseProvider,
+    databaseProvider = "PostgreSQL",
     graphql = "/graphql",
     health = "/health",
     timestamp = DateTime.UtcNow
 }));
 
-// 8. Initialize and Seed Database
+// 9. Apply EF Core Migrations and Seed Database
 try
 {
     await DbInitializer.InitializeAsync(app.Services);
@@ -170,50 +177,76 @@ try
 catch (Exception ex)
 {
     var logger = app.Services.GetRequiredService<ILogger<Program>>();
-    logger.LogError(ex, "An error occurred during database initialization / seeding.");
+    logger.LogError(ex, "An error occurred during database migration or seeding.");
 }
 
 app.Run();
 
-// Helper method to resolve Database Provider and Connection String
-static (string Provider, string ConnectionString) ResolveDatabaseConfig(IConfiguration config)
+static HashSet<string> ResolveAllowedOrigins(IConfiguration configuration, bool isDevelopment)
 {
-    // 1. Check explicit provider setting
-    var provider = config["DatabaseProvider"]?.Trim();
+    var origins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-    // 2. Resolve raw connection string from DefaultConnection, DATABASE_URL or fallback
-    var rawConnection = config.GetConnectionString("DefaultConnection")
-        ?? config["DATABASE_URL"]
-        ?? "Server=(localdb)\\mssqllocaldb;Database=AirbnbCloneDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;";
-
-    // 3. Support standard PostgreSQL URI format (postgres://user:password@host:port/database)
-    if (rawConnection.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
-        rawConnection.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    if (isDevelopment)
     {
-        var uri = new Uri(rawConnection);
-        var userInfo = uri.UserInfo.Split(':');
-        var username = userInfo.Length > 0 ? userInfo[0] : "postgres";
-        var password = userInfo.Length > 1 ? userInfo[1] : "";
-        var host = uri.Host;
-        var port = uri.Port > 0 ? uri.Port : 5432;
-        var database = uri.AbsolutePath.TrimStart('/');
-        var npgsqlConn = $"Host={host};Port={port};Database={database};Username={username};Password={password};SSL Mode=Prefer;Trust Server Certificate=true;";
-        return ("PostgreSQL", npgsqlConn);
+        origins.Add("http://localhost:5173");
+        origins.Add("http://localhost:5174");
+        origins.Add("http://localhost:3000");
+        origins.Add("http://127.0.0.1:5173");
+        origins.Add("http://127.0.0.1:5174");
     }
 
-    // 4. Auto-detect if provider not explicitly set
-    if (string.IsNullOrEmpty(provider))
+    void AddSplit(string? raw)
     {
-        if (rawConnection.Contains("Host=", StringComparison.OrdinalIgnoreCase) ||
-            rawConnection.Contains("Username=", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(raw)) return;
+        foreach (var item in raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            provider = "PostgreSQL";
-        }
-        else
-        {
-            provider = "SqlServer";
+            var normalized = item.TrimEnd('/');
+            if (!string.IsNullOrWhiteSpace(normalized) && normalized != "*")
+            {
+                origins.Add(normalized);
+            }
         }
     }
 
-    return (provider, rawConnection);
+    AddSplit(configuration["FrontendUrl"]);
+    AddSplit(configuration["FRONTEND_URL"]);
+    AddSplit(configuration["CORS_ORIGINS"]);
+
+    var sectionOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+    if (sectionOrigins != null)
+    {
+        foreach (var item in sectionOrigins)
+        {
+            AddSplit(item);
+        }
+    }
+
+    return origins;
+}
+
+static bool IsOriginAllowed(string origin, HashSet<string> allowedOrigins)
+{
+    if (string.IsNullOrWhiteSpace(origin)) return false;
+
+    var normalizedOrigin = origin.TrimEnd('/');
+    if (allowedOrigins.Contains(normalizedOrigin))
+    {
+        return true;
+    }
+
+    // Support wildcard patterns such as https://*.vercel.app
+    foreach (var pattern in allowedOrigins)
+    {
+        if (pattern.StartsWith("https://*.", StringComparison.OrdinalIgnoreCase))
+        {
+            var suffix = pattern["https://*".Length..]; // e.g. ".vercel.app"
+            if (normalizedOrigin.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                normalizedOrigin.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }

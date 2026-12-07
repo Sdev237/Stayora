@@ -11,10 +11,16 @@ public class RedisCacheService : IRedisCacheService
     public RedisCacheService(IConfiguration configuration, ILogger<RedisCacheService> logger)
     {
         _logger = logger;
-        var connectionString = configuration.GetConnectionString("Redis") ?? "localhost:6379";
+        var connectionString = configuration.GetConnectionString("Redis");
 
         _lazyConnection = new Lazy<IConnectionMultiplexer?>(() =>
         {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                _logger.LogInformation("Redis connection string not configured. Operating in cache-bypass mode.");
+                return null;
+            }
+
             try
             {
                 var options = ConfigurationOptions.Parse(connectionString);

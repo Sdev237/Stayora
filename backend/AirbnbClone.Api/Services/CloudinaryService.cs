@@ -6,24 +6,38 @@ namespace AirbnbClone.Api.Services;
 public class CloudinaryService : ICloudinaryService
 {
     private readonly Cloudinary? _cloudinary;
+    private readonly IHostEnvironment _environment;
     private readonly ILogger<CloudinaryService> _logger;
 
-    public CloudinaryService(IConfiguration configuration, ILogger<CloudinaryService> logger)
+    public CloudinaryService(
+        IConfiguration configuration,
+        IHostEnvironment environment,
+        ILogger<CloudinaryService> logger)
     {
+        _environment = environment;
         _logger = logger;
+
         var cloudName = configuration["Cloudinary:CloudName"];
         var apiKey = configuration["Cloudinary:ApiKey"];
         var apiSecret = configuration["Cloudinary:ApiSecret"];
 
-        if (!string.IsNullOrEmpty(cloudName) && !string.IsNullOrEmpty(apiKey) && !string.IsNullOrEmpty(apiSecret))
+        if (!string.IsNullOrWhiteSpace(cloudName) &&
+            !string.IsNullOrWhiteSpace(apiKey) &&
+            !string.IsNullOrWhiteSpace(apiSecret))
         {
             var account = new Account(cloudName, apiKey, apiSecret);
             _cloudinary = new Cloudinary(account);
             _cloudinary.Api.Secure = true;
+            _cloudinary.Api.Timeout = 30_000; // 30s timeout for external Cloudinary requests
+        }
+        else if (_environment.IsProduction())
+        {
+            _logger.LogError(
+                "Cloudinary credentials (Cloudinary__CloudName, Cloudinary__ApiKey, Cloudinary__ApiSecret) are not configured in Production. Image uploads will be rejected.");
         }
         else
         {
-            _logger.LogWarning("Cloudinary credentials not configured. Media uploads will operate in stub mode.");
+            _logger.LogWarning("Cloudinary credentials not configured in Development. Media uploads will operate in stub mode.");
         }
     }
 
@@ -31,7 +45,16 @@ public class CloudinaryService : ICloudinaryService
     {
         if (_cloudinary == null)
         {
-            // If Cloudinary credentials are not set, return a high-res placeholder image
+            if (_environment.IsProduction())
+            {
+                return new ImageUploadResult
+                {
+                    Success = false,
+                    Error = "Le stockage d'images Cloudinary n'est pas configuré en production."
+                };
+            }
+
+            // Development-only fallback when Cloudinary credentials are omitted locally
             return new ImageUploadResult
             {
                 Success = true,
@@ -74,7 +97,7 @@ public class CloudinaryService : ICloudinaryService
             return new ImageUploadResult
             {
                 Success = false,
-                Error = ex.Message
+                Error = "Erreur lors de l'envoi de l'image vers Cloudinary."
             };
         }
     }

@@ -19,7 +19,7 @@ public partial class Mutation
 
         var existingUser = await context.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+            .FirstOrDefaultAsync(u => u.Email == normalizedEmail);
 
         if (existingUser != null)
         {
@@ -63,7 +63,7 @@ public partial class Mutation
         var normalizedEmail = input.Email.Trim().ToLowerInvariant();
 
         var user = await context.Users
-            .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+            .FirstOrDefaultAsync(u => u.Email == normalizedEmail);
 
         if (user == null || !authService.VerifyPassword(input.Password, user.PasswordHash))
         {
@@ -149,7 +149,7 @@ public partial class Mutation
 
         if (input.Images != null && input.Images.Count > 0)
         {
-            var order = 0;
+            var index = 0;
             foreach (var img in input.Images)
             {
                 listing.Images.Add(new ListingImage
@@ -157,9 +157,10 @@ public partial class Mutation
                     Id = Guid.NewGuid(),
                     Url = img.Url,
                     PublicId = img.PublicId,
-                    IsCover = img.IsCover || order == 0,
-                    DisplayOrder = img.DisplayOrder != 0 ? img.DisplayOrder : order++
+                    IsCover = img.IsCover || index == 0,
+                    DisplayOrder = img.DisplayOrder != 0 ? img.DisplayOrder : index
                 });
+                index++;
             }
         }
         else
