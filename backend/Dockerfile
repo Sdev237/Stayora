@@ -6,7 +6,7 @@ WORKDIR /src
 COPY ["AirbnbClone.Api/AirbnbClone.Api.csproj", "AirbnbClone.Api/"]
 RUN dotnet restore "AirbnbClone.Api/AirbnbClone.Api.csproj"
 
-# Copy full source and build
+# Copy source and build in Release mode
 COPY . .
 WORKDIR "/src/AirbnbClone.Api"
 RUN dotnet build "AirbnbClone.Api.csproj" -c Release -o /app/build
@@ -15,24 +15,20 @@ RUN dotnet build "AirbnbClone.Api.csproj" -c Release -o /app/build
 FROM build AS publish
 RUN dotnet publish "AirbnbClone.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
-# 3. Final Production Runtime Stage
+# 3. Final Production Runtime Stage (Google Cloud Run)
 FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS final
 WORKDIR /app
 
-# Install curl for container healthcheck
+# Install icu-libs for globalization & curl for optional container healthcheck
 RUN apk add --no-cache curl icu-libs
 
-# Set environment variables for production
+# Configure Kestrel for Cloud Run (0.0.0.0:8080 default, overridden dynamically if PORT is set)
 ENV ASPNETCORE_ENVIRONMENT=Production \
-    ASPNETCORE_HTTP_PORTS=8080 \
+    ASPNETCORE_URLS=http://0.0.0.0:8080 \
     DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 
 # Copy published artifacts
 COPY --from=publish /app/publish .
-
-# Healthcheck
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -f http://localhost:8080/health || exit 1
 
 EXPOSE 8080
 

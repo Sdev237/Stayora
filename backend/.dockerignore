@@ -7,4 +7,6 @@
 **/*.user
 **/*.suo
 **/*.pdb
+**/.env*
+**/appsettings.Development.json
 README.md

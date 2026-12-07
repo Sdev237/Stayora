@@ -1,66 +1,88 @@
+# ==============================================================================
+# Docker Compose de Production - StayCozy
+# ==============================================================================
+# Architecture recommandée :
+#   - Backend (.NET 8 API) : conteneur `api` (déployable sur Google Cloud Run ou VM)
+#   - Base de données      : PostgreSQL externe hébergée sur Neon
+#                            (via ConnectionStrings__DefaultConnection avec SSL Mode=Require)
+#   - Frontend (React)     : déployé sur Vercel (voir frontend/vercel.json)
+#
+# Utilisation :
+#   cp .env.prod.example .env.prod
+#   # Renseignez vos secrets dans .env.prod, puis :
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+# ==============================================================================
+
 services:
-  backend:
+  api:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: staycozy_api
     restart: unless-stopped
     ports:
-      - "5193:8080"
+      - "8080:8080"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ASPNETCORE_HTTP_PORTS=8080
-      - DatabaseProvider=PostgreSQL
-      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=staycozy;Username=postgres;Password=${DB_PASSWORD:-StayCozyProdPassword2026!};SSL Mode=Prefer;Trust Server Certificate=true;
-      - ConnectionStrings__Redis=redis:6379
-      - CORS_ORIGINS=${FRONTEND_URL:-https://staycozy.vercel.app}
-      - Jwt__Key=${JWT_SECRET_KEY:-StayCozyProductionSuperSecretKeyThatMustBeAtLeast32BytesLong!}
-      - Jwt__Issuer=StayCozyApi
-      - Jwt__Audience=StayCozyClient
-      - Cloudinary__CloudName=${CLOUDINARY_CLOUD_NAME:-}
-      - Cloudinary__ApiKey=${CLOUDINARY_API_KEY:-}
-      - Cloudinary__ApiSecret=${CLOUDINARY_API_SECRET:-}
-      - Stripe__SecretKey=${STRIPE_SECRET_KEY:-}
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_started
-    networks:
-      - staycozy_network
-
-  db:
-    image: postgres:16-alpine
-    container_name: staycozy_postgres
-    restart: unless-stopped
-    environment:
-      - POSTGRES_DB=staycozy
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=${DB_PASSWORD:-StayCozyProdPassword2026!}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      PORT: "8080"
+      # Base PostgreSQL hébergée sur Neon (obligatoire - sans secret codé en dur)
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?Veuillez définir ConnectionStrings__DefaultConnection dans .env.prod}
+      # Cache Redis optionnel (mode cache-bypass gracieux si vide)
+      ConnectionStrings__Redis: ${ConnectionStrings__Redis:-}
+      # Authentification JWT (obligatoire - minimum 32 caractères)
+      Jwt__Key: ${Jwt__Key:?Veuillez définir Jwt__Key dans .env.prod}
+      Jwt__Issuer: ${Jwt__Issuer:-StayCozyApi}
+      Jwt__Audience: ${Jwt__Audience:-StayCozyClient}
+      # Stockage d'images Cloudinary (requis en production pour l'upload /api/upload/images)
+      Cloudinary__CloudName: ${Cloudinary__CloudName:-}
+      Cloudinary__ApiKey: ${Cloudinary__ApiKey:-}
+      Cloudinary__ApiSecret: ${Cloudinary__ApiSecret:-}
+      # CORS : URL du frontend Vercel (ex: https://staycozy.vercel.app)
+      FrontendUrl: ${FrontendUrl:?Veuillez définir FrontendUrl dans .env.prod}
+      # Stripe (optionnel : simulation locale si vide)
+      Stripe__SecretKey: ${Stripe__SecretKey:-}
+      Stripe__WebhookSecret: ${Stripe__WebhookSecret:-}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d staycozy"]
-      interval: 10s
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
       timeout: 5s
-      retries: 5
-    networks:
-      - staycozy_network
+      start_period: 15s
+      retries: 3
 
-  redis:
-    image: redis:7-alpine
-    container_name: staycozy_redis
-    restart: unless-stopped
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    networks:
-      - staycozy_network
+  # ----------------------------------------------------------------------------
+  # OPTIONNEL : Base PostgreSQL autonome (uniquement si vous n'utilisez pas Neon)
+  # Pour l'activer : décommentez ce bloc et pointez ConnectionStrings__DefaultConnection
+  # vers Host=postgres;Port=5432;Database=staycozy;Username=postgres;Password=...
+  # ----------------------------------------------------------------------------
+  # postgres:
+  #   image: postgres:16-alpine
+  #   container_name: staycozy_postgres
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_DB: staycozy
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD}
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U postgres -d staycozy"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
 
-networks:
-  staycozy_network:
-    driver: bridge
+  # ----------------------------------------------------------------------------
+  # OPTIONNEL : Cache Redis autonome (pour déploiement sur VM)
+  # Pour l'activer : décommentez et définissez ConnectionStrings__Redis=redis:6379
+  # ----------------------------------------------------------------------------
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: staycozy_redis
+  #   restart: unless-stopped
+  #   command: redis-server --appendonly yes
+  #   volumes:
+  #     - redis_data:/data
 
-volumes:
-  postgres_data:
-  redis_data:
+# volumes:
+#   postgres_data:
+#   redis_data:
