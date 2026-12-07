@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace AirbnbClone.Api.Models;
 
@@ -40,10 +40,10 @@ public class Listing
 
     public double Longitude { get; set; }
 
-    [Column(TypeName = "decimal(18,2)")]
+    [Precision(18, 2)]
     public decimal PricePerNight { get; set; }
 
-    [Column(TypeName = "decimal(18,2)")]
+    [Precision(18, 2)]
     public decimal CleaningFee { get; set; } = 0;
 
     public int MaxGuests { get; set; } = 1;

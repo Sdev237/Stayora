@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace AirbnbClone.Api.Models;
 
@@ -14,7 +14,7 @@ public class Booking
     [Required]
     public DateTime CheckOut { get; set; }
 
-    [Column(TypeName = "decimal(18,2)")]
+    [Precision(18, 2)]
     public decimal TotalPrice { get; set; }
 
     public int GuestCount { get; set; } = 1;

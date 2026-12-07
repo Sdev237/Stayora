@@ -14,8 +14,8 @@ public static class DbInitializer
         var authService = scope.ServiceProvider.GetRequiredService<IAuthService>();
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<AppDbContext>>();
 
-        // Ensure database is created
-        await context.Database.EnsureCreatedAsync();
+        // Apply pending EF Core migrations (creates schema and __EFMigrationsHistory)
+        await context.Database.MigrateAsync();
 
         if (await context.Users.AnyAsync())
         {
