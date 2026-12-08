@@ -16,33 +16,28 @@ interface ListingMapProps {
   onHoverListing?: (listingId: string | null) => void;
 }
 
-const VOYAGER_RASTER_STYLE: StyleSpecification = {
+const OSM_RASTER_STYLE: StyleSpecification = {
   version: 8,
   sources: {
-    'voyager-tiles': {
+    'osm-tiles': {
       type: 'raster',
-      tiles: [
-        'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-        'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-        'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-        'https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-      ],
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
       tileSize: 256,
-      attribution: '© OpenStreetMap contributors © CARTO',
+      attribution: '© OpenStreetMap contributors',
     },
   },
   layers: [
     {
-      id: 'voyager-tiles-layer',
+      id: 'osm-tiles-layer',
       type: 'raster',
-      source: 'voyager-tiles',
+      source: 'osm-tiles',
       minzoom: 0,
       maxzoom: 19,
     },
   ],
 };
 
-const CARTO_VOYAGER_VECTOR_STYLE = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
+const OPENFREEMAP_VECTOR_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 
 interface MarkerEntry {
   marker: Marker;
@@ -72,7 +67,7 @@ export const ListingMap: React.FC<ListingMapProps> = ({
 
     const instance = new MapLibreMap({
       container: mapContainer.current,
-      style: CARTO_VOYAGER_VECTOR_STYLE,
+      style: OPENFREEMAP_VECTOR_STYLE,
       center: defaultCenter,
       zoom: validListings.length === 1 ? 12 : 2.2,
     });
@@ -83,7 +78,7 @@ export const ListingMap: React.FC<ListingMapProps> = ({
     instance.on('error', () => {
       if (!fallbackAppliedRef.current) {
         fallbackAppliedRef.current = true;
-        instance.setStyle(VOYAGER_RASTER_STYLE);
+        instance.setStyle(OSM_RASTER_STYLE);
       }
     });
 
