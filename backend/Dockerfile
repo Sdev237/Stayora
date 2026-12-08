@@ -33,3 +33,5 @@ COPY --from=publish /app/publish .
 EXPOSE 8080
 
 ENTRYPOINT ["dotnet", "AirbnbClone.Api.dll"]
+
+
