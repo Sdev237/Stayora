@@ -52,35 +52,37 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
         {/* Categories container */}
         <div
           ref={scrollRef}
-          className="flex items-center gap-7 sm:gap-9 overflow-x-auto no-scrollbar scroll-smooth flex-1 py-1"
+          className="flex items-center overflow-x-auto no-scrollbar scroll-smooth flex-1 py-1"
         >
-          {CATEGORIES.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
+          <div className="flex items-center gap-7 sm:gap-9 mx-auto w-max">
+            {CATEGORIES.map((cat) => {
+              const isSelected = selectedCategory === cat.id;
 
-            return (
-              <button
-                key={cat.id}
-                onClick={() => onSelectCategory(cat.id)}
-                className={`flex flex-col items-center gap-1.5 pb-2 transition cursor-pointer shrink-0 border-b-2 group ${
-                  isSelected
-                    ? 'border-airbnb-dark text-airbnb-dark font-semibold'
-                    : 'border-transparent text-airbnb-gray hover:text-airbnb-dark hover:border-neutral-300'
-                }`}
-              >
-                <img
-                  src={cat.iconSrc}
-                  alt={cat.name}
-                  className={`w-9 h-9 object-contain select-none transition-transform duration-200 group-hover:scale-110 ${
-                    isSelected ? 'scale-105 opacity-100' : 'opacity-90 group-hover:opacity-100'
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => onSelectCategory(cat.id)}
+                  className={`flex flex-col items-center gap-1.5 pb-2 transition cursor-pointer shrink-0 border-b-2 group ${
+                    isSelected
+                      ? 'border-airbnb-dark text-airbnb-dark font-semibold'
+                      : 'border-transparent text-airbnb-gray hover:text-airbnb-dark hover:border-neutral-300'
                   }`}
-                  draggable={false}
-                />
-                <span className="text-xs tracking-tight whitespace-nowrap">
-                  {cat.name}
-                </span>
-              </button>
-            );
-          })}
+                >
+                  <img
+                    src={cat.iconSrc}
+                    alt={cat.name}
+                    className={`w-9 h-9 object-contain select-none transition-transform duration-200 group-hover:scale-110 ${
+                      isSelected ? 'scale-105 opacity-100' : 'opacity-90 group-hover:opacity-100'
+                    }`}
+                    draggable={false}
+                  />
+                  <span className="text-xs tracking-tight whitespace-nowrap">
+                    {cat.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Scroll Right Button */}
