@@ -1,34 +1,22 @@
 import React, { useRef } from 'react';
-import { 
-  Waves, 
-  Home, 
-  Palmtree, 
-  Castle, 
-  Building2, 
-  Tent, 
-  Sailboat, 
-  ChevronLeft, 
-  ChevronRight,
-  Sparkles,
-  Compass
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export interface CategoryItem {
   id: string;
   name: string;
-  icon: React.ElementType;
+  iconSrc: string;
 }
 
 export const CATEGORIES: CategoryItem[] = [
-  { id: 'all', name: 'Tout', icon: Compass },
-  { id: 'Amazing pools', name: 'Piscines remarquables', icon: Waves },
-  { id: 'Cabins', name: 'Cabanes & Chalets', icon: Home },
-  { id: 'Beachfront', name: 'Bord de mer', icon: Palmtree },
-  { id: 'Mansions', name: 'Demeures d\'exception', icon: Castle },
-  { id: 'Iconic cities', name: 'Villes emblématiques', icon: Building2 },
-  { id: 'Tropical', name: 'Tropical & Forêt', icon: Sparkles },
-  { id: 'Lakefront', name: 'Au bord du lac', icon: Sailboat },
-  { id: 'Camping', name: 'Campings insolites', icon: Tent },
+  { id: 'all', name: 'Tout', iconSrc: '/icons/cat-all.png' },
+  { id: 'Amazing pools', name: 'Piscines remarquables', iconSrc: '/icons/cat-pools.png' },
+  { id: 'Cabins', name: 'Cabanes & Chalets', iconSrc: '/icons/cat-cabins.png' },
+  { id: 'Beachfront', name: 'Bord de mer', iconSrc: '/icons/cat-beachfront.png' },
+  { id: 'Mansions', name: "Demeures d'exception", iconSrc: '/icons/cat-mansions.png' },
+  { id: 'Iconic cities', name: 'Villes emblématiques', iconSrc: '/icons/cat-cities.png' },
+  { id: 'Tropical', name: 'Tropical & Forêt', iconSrc: '/icons/cat-tropical.png' },
+  { id: 'Lakefront', name: 'Au bord du lac', iconSrc: '/icons/cat-lakefront.png' },
+  { id: 'Camping', name: 'Campings insolites', iconSrc: '/icons/cat-camping.png' },
 ];
 
 interface CategoryFilterProps {
@@ -50,7 +38,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
   };
 
   return (
-    <div className="relative border-b border-neutral-200/60 bg-white py-4">
+    <div className="relative border-b border-neutral-200/60 bg-white py-3.5">
       <div className="max-w-[1760px] mx-auto px-4 sm:px-6 md:px-10 lg:px-16 flex items-center gap-3">
         {/* Scroll Left Button */}
         <button
@@ -64,26 +52,28 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
         {/* Categories container */}
         <div
           ref={scrollRef}
-          className="flex items-center gap-8 overflow-x-auto no-scrollbar scroll-smooth flex-1 py-1"
+          className="flex items-center gap-7 sm:gap-9 overflow-x-auto no-scrollbar scroll-smooth flex-1 py-1"
         >
           {CATEGORIES.map((cat) => {
-            const Icon = cat.icon;
             const isSelected = selectedCategory === cat.id;
 
             return (
               <button
                 key={cat.id}
                 onClick={() => onSelectCategory(cat.id)}
-                className={`flex flex-col items-center gap-2 pb-2 transition cursor-pointer shrink-0 border-b-2 group ${
+                className={`flex flex-col items-center gap-1.5 pb-2 transition cursor-pointer shrink-0 border-b-2 group ${
                   isSelected
-                    ? 'border-cyan-600 text-cyan-600 font-bold'
+                    ? 'border-airbnb-dark text-airbnb-dark font-semibold'
                     : 'border-transparent text-airbnb-gray hover:text-airbnb-dark hover:border-neutral-300'
                 }`}
               >
-                <Icon
-                  className={`w-6 h-6 transition group-hover:scale-110 ${
-                    isSelected ? 'text-cyan-600' : 'text-airbnb-gray group-hover:text-airbnb-dark'
+                <img
+                  src={cat.iconSrc}
+                  alt={cat.name}
+                  className={`w-9 h-9 object-contain select-none transition-transform duration-200 group-hover:scale-110 ${
+                    isSelected ? 'scale-105 opacity-100' : 'opacity-90 group-hover:opacity-100'
                   }`}
+                  draggable={false}
                 />
                 <span className="text-xs tracking-tight whitespace-nowrap">
                   {cat.name}

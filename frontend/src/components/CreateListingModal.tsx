@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useMutation } from '@apollo/client';
-import { X, Upload, Trash2, Plus, Minus, Waves, Home, Palmtree, Castle, Building2, Tent, Sailboat, Sparkles } from 'lucide-react';
+import { X, Upload, Trash2, Plus, Minus } from 'lucide-react';
 import { CREATE_LISTING_MUTATION } from '../graphql/mutations';
 import { GET_LISTINGS } from '../graphql/queries';
 import { useAuth } from '../context/AuthContext';
 import { BACKEND_URL } from '../config/api';
+import { CATEGORIES } from './Categories/CategoryFilter';
 
 interface CreateListingModalProps {
   isOpen: boolean;
@@ -12,16 +13,7 @@ interface CreateListingModalProps {
   onSuccess: (message: string) => void;
 }
 
-const CATEGORY_OPTIONS = [
-  { id: 'Amazing pools', name: 'Piscines remarquables', icon: Waves },
-  { id: 'Cabins', name: 'Cabanes & Chalets', icon: Home },
-  { id: 'Beachfront', name: 'Bord de mer', icon: Palmtree },
-  { id: 'Mansions', name: 'Demeures d\'exception', icon: Castle },
-  { id: 'Iconic cities', name: 'Villes emblématiques', icon: Building2 },
-  { id: 'Tropical', name: 'Tropical & Forêt', icon: Sparkles },
-  { id: 'Lakefront', name: 'Au bord du lac', icon: Sailboat },
-  { id: 'Camping', name: 'Campings insolites', icon: Tent },
-];
+const CATEGORY_OPTIONS = CATEGORIES.filter((cat) => cat.id !== 'all');
 
 const PROPERTY_TYPES = [
   'Logement entier',
@@ -199,7 +191,6 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 <p className="text-xs text-airbnb-gray mb-4">Sélectionnez une catégorie principale</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {CATEGORY_OPTIONS.map((cat) => {
-                    const Icon = cat.icon;
                     const isSelected = category === cat.id;
                     return (
                       <button
@@ -212,7 +203,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                             : 'border-neutral-200 hover:border-neutral-400'
                         }`}
                       >
-                        <Icon className="w-5 h-5 text-airbnb-dark" />
+                        <img src={cat.iconSrc} alt={cat.name} className="w-8 h-8 object-contain" />
                         <span className="text-xs font-semibold text-airbnb-dark">{cat.name}</span>
                       </button>
                     );
